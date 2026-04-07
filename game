@@ -1,0 +1,159 @@
+index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>🐍 Neon Snake Pro</title>
+
+<style>
+body {
+  margin: 0;
+  background: #0a0a0a;
+  color: white;
+  font-family: Arial;
+  text-align: center;
+}
+
+h1 {
+  margin: 10px;
+  color: #00ffcc;
+}
+
+canvas {
+  background: black;
+  display: block;
+  margin: auto;
+  border: 2px solid #00ffcc;
+}
+
+#ui {
+  margin: 10px;
+}
+
+button {
+  padding: 10px 20px;
+  margin: 5px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>🐍 Neon Snake Pro</h1>
+
+<div id="ui">
+Score: <span id="score">0</span> |
+High Score: <span id="high">0</span>
+<br>
+<button onclick="togglePause()">Pause</button>
+<button onclick="restartGame()">Restart</button>
+</div>
+
+<canvas id="game" width="400" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+const grid = 20;
+let snake = [{x: 200, y: 200}];
+let dx = grid;
+let dy = 0;
+
+let food = {
+  x: Math.floor(Math.random()*20)*grid,
+  y: Math.floor(Math.random()*20)*grid
+};
+
+let score = 0;
+let high = localStorage.getItem("snakeHigh") || 0;
+document.getElementById("high").innerText = high;
+
+let speed = 120;
+let paused = false;
+let gameOver = false;
+
+document.addEventListener("keydown", e => {
+  if(e.key === "ArrowLeft" && dx === 0){ dx = -grid; dy = 0;}
+  if(e.key === "ArrowRight" && dx === 0){ dx = grid; dy = 0;}
+  if(e.key === "ArrowUp" && dy === 0){ dx = 0; dy = -grid;}
+  if(e.key === "ArrowDown" && dy === 0){ dx = 0; dy = grid;}
+});
+
+function gameLoop(){
+  if(!paused && !gameOver){
+    setTimeout(()=>{
+      update();
+      draw();
+      gameLoop();
+    }, speed);
+  }
+}
+
+function update(){
+  const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+  snake.unshift(head);
+
+  // Eat food
+  if(head.x === food.x && head.y === food.y){
+    score++;
+    if(score % 5 === 0 && speed > 60) speed -= 10;
+
+    food = {
+      x: Math.floor(Math.random()*20)*grid,
+      y: Math.floor(Math.random()*20)*grid
+    };
+  } else {
+    snake.pop();
+  }
+
+  // Wall collision
+  if(head.x < 0 || head.y < 0 || head.x >= canvas.width || head.y >= canvas.height){
+    endGame();
+  }
+
+  // Self collision
+  for(let i=1;i<snake.length;i++){
+    if(head.x === snake[i].x && head.y === snake[i].y){
+      endGame();
+    }
+  }
+
+  document.getElementById("score").innerText = score;
+}
+
+function draw(){
+  ctx.fillStyle = "black";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  // Snake
+  ctx.fillStyle = "#00ffcc";
+  snake.forEach(s => ctx.fillRect(s.x, s.y, grid-2, grid-2));
+
+  // Food
+  ctx.fillStyle = "red";
+  ctx.fillRect(food.x, food.y, grid-2, grid-2);
+}
+
+function endGame(){
+  gameOver = true;
+  if(score > high){
+    localStorage.setItem("snakeHigh", score);
+  }
+  setTimeout(()=> alert("Game Over! Score: " + score),100);
+}
+
+function togglePause(){
+  paused = !paused;
+  if(!paused) gameLoop();
+}
+
+function restartGame(){
+  location.reload();
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
